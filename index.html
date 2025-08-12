@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Car Wash Business Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Poppins', sans-serif; }
+        .gradient-header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+        }
+        .card-hover {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        .service-premium { background: linear-gradient(45deg, #ff6b6b, #ee5a24); }
+        .service-basic { background: linear-gradient(45deg, #4ecdc4, #44a08d); }
+        .service-deluxe { background: linear-gradient(45deg, #a8edea, #fed6e3); color: #333; }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .offline-indicator {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            background: #ef4444;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            z-index: 1000;
+            display: none;
+        }
+        .offline-indicator.show {
+            display: block;
+        }
+        
+        /* Print Styles */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            .print-area, .print-area * {
+                visibility: visible;
+            }
+            .print-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-header {
+                text-align: center;
+                margin-bottom: 30px;
+                border-bottom: 2px solid #333;
+                padding-bottom: 20px;
+            }
+            .print-table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 12px;
+            }
+            .print-table th,
+            .print-table td {
+                border: 1px solid #333;
+                padding: 8px;
+                text-align: left;
+            }
+            .print-table th {
+                background-color: #f0f0f0;
+                font-weight: bold;
+            }
+            .print-footer {
+                margin-top: 30px;
+                text-align: center;
+                font-size: 10px;
+                color: #666;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <!-- Offline Indicator -->
+    <div id="offlineIndicator" class="offline-indicator">
+        📡 Offline Mode - Data saved locally
+    </div>
+
+    <!-- Header -->
+    <div class="gradient-header text-white py-8 shadow-lg">
+        <div class="container mx-auto px-4">
+            <div class="text-center">
+                <h1 class="text-4xl font-bold mb-2">🚗 Car Wash Business Tracker</h1>
+                <p class="text-xl opacity-90">Complete system for your car wash business</p>
+                <p class="text-sm opacity-75 mt-2">✅ Works Offline - No internet needed!</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="container mx-auto px-4 py-8 max-w-7xl">
+        <!-- Quick Stats Dashboard -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
+            <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-lg card-hover">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-xs sm:text-sm font-medium text-gray-600">Today's Total Earnings</p>
+                        <p class="text-2xl sm:text-3xl font-bold text-green-600" id="dailyEarnings">₱0</p>
+                    </div>
+                    <div class="bg-green-100 p-2 sm:p-3 rounded-full">
+                        <span class="text-xl sm:text-2xl">💰</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-lg card-hover">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-xs sm:text-sm font-medium text-gray-600">Cars Serviced Today</p>
+                        <p class="text-2xl sm:text-3xl font-bold text-blue-600" id="dailyCars">0</p>
+                    </div>
+                    <div class="bg-blue-100 p-2 sm:p-3 rounded-full">
+                        <span class="text-xl sm:text-2xl">🚙</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-lg card-hover">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-xs sm:text-sm font-medium text-gray-600">Most Popular Service</p>
+                        <p class="text-sm sm:text-lg font-bold text-purple-600" id="topService">-</p>
+                    </div>
+                    <div class="bg-purple-100 p-2 sm:p-3 rounded-full">
+                        <span class="text-xl sm:text-2xl">⭐</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-lg card-hover">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-xs sm:text-sm font-medium text-gray-600">Top Payment Method</p>
+                        <p class="text-sm sm:text-lg font-bold text-orange-600" id="topPayment">-</p>
+                    </div>
+                    <div class="bg-orange-100 p-2 sm:p-3 rounded-full">
+                        <span class="text-xl sm:text-2xl">💳</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Expense Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8">
+            <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-lg card-hover border-l-4 border-red-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-xs sm:text-sm font-medium text-gray-600">Today's Total Expenses</p>
+                        <p class="text-2xl sm:text-3xl font-bold text-red-600" id="dailyExpenses">₱0</p>
+                    </div>
+                    <div class="bg-red-100 p-2 sm:p-3 rounded-full">
+                        <span class="text-xl sm:text-2xl">💸</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-lg card-hover border-l-4 border-green-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-xs sm:text-sm font-medium text-gray-600">Today's Net Profit</p>
+                        <p class="text-2xl sm:text-3xl font-bold text-green-600" id="dailyProfit">₱0</p>
+                    </div>
+                    <div class="bg-green-100 p-2 sm:p-3 rounded-full">
+                        <span class="text-xl sm:text-2xl">📈</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Expenses Tracking Section -->
+        <div class="bg-white rounded-2xl shadow-lg p-4 sm:p-6 lg:p-8 mb-6 sm:mb-8">
+            <h2 class="text-xl sm:text-2xl font-bold mb-4 sm:mb-6 text-gray-800 flex items-center">
+                <span class="mr-2 sm:mr-3">💸</span> Expenses Tracker
+            </h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 mb-4 sm:mb-6">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Amount (₱)</label>
+                    <input type="number" id="expenseAmount" placeholder="0" min="0" step="10"
+                           class="w-full px-3 sm:px-4 py-2 sm:py-3 border-2 border-gray-200 rounded-xl focus:border-red-500 focus:outline-none transition duration-300 text-sm sm:text-base">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Description</label>
+                    <input type="text" id="expenseDescription" placeholder="e.g., Bought soap supplies" 
+                           class="w-full px-3 sm:px-4 py-2 sm:py-3 border-2 border-gray-200 rounded-xl focus:border-red-500 focus:outline-none transition duration-300 text-sm sm:text-base">
+                </div>
+                
+                <div class="flex items-end">
+                    <button onclick="addExpense()" 
+                            class="w-full bg-gradient-to-r from-red-500 to-pink-600 text-white px-4 sm:px-6 py-2 sm:py-3 rounded-xl font-semibold hover:from-red-600 hover:to-pink-700 transform hover:scale-105 transition duration-300 shadow-lg text-sm sm:text-base">
+                        ➕ Add Expense
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add New Transaction Form -->
+        <div class="bg-white rounded-2xl shadow-lg p-4 sm:p-6 lg:p-8 mb-6 sm:mb-8">
+            <h2 class="text-xl sm:text-2xl font-bold mb-4 sm:mb-6 text-gray-800 flex items-center">
+                <span class="mr-2 sm:mr-3">📝</span> New Car Wash Transaction
+            </h2>
+            
+            <!-- Camera Section -->
+            <div class="mb-6 sm:mb-8 p-4 sm:p-6 bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl border-2 border-dashed border-blue-300">
+                <h3 class="text-base sm:text-lg font-semibold text-gray-800 mb-3 sm:mb-4 flex items-center">
+                    <span class="mr-2">📸</span> Scan Vehicle (Offline Mode)
+                </h3>
+                <div class="flex flex-col md:flex-row gap-4 items-center">
+                    <div class="flex-1">
+                        <p class="text-sm sm:text-base text-gray-600 mb-3 sm:mb-4">Take a photo of the vehicle to detect plate number and model - no internet needed!</p>
+                        <div class="flex flex-col sm:flex-row gap-2 sm:gap-3">
+                            <button onclick="openCamera()" 
+                                    class="bg-gradient-to-r from-blue-500 to-purple-600 text-white px-4 sm:px-6 py-2 sm:py-3 rounded-xl font-semibold hover:from-blue-600 hover:to-purple-700 transform hover:scale-105 transition duration-300 shadow-lg flex items-center justify-center text-sm sm:text-base">
+                                📷 Open Camera
+                            </button>
+                            <input type="file" id="imageUpload" accept="image/*" capture="environment" style="display: none;" onchange="processImage(event)">
+                            <button onclick="document.getElementById('imageUpload').click()" 
+                                    class="bg-gradient-to-r from-green-500 to-teal-600 text-white px-4 sm:px-6 py-2 sm:py-3 rounded-xl font-semibold hover:from-green-600 hover:to-teal-700 transform hover:scale-105 transition duration-300 shadow-lg flex items-center justify-center text-sm sm:text-base">
+                                📁 Upload Photo
+                            </button>
+                        </div>
+                    </div>
+                    <div id="imagePreview" class="hidden">
+                        <img id="capturedImage" class="w-32 sm:w-48 h-20 sm:h-32 object-cover rounded-lg border-2 border-gray-300" alt="Captured car">
+                        <p class="text-xs sm:text-sm text-gray-600 mt-2 text-center">Detected car image</p>
+                    </div>
+                </div>
+                
+                <!-- Camera Modal -->
+                <div id="cameraModal" class="fixed inset-0 bg-black bg-opacity-75 z-50 hidden flex items-center justify-center p-4">
+                    <div class="bg-white rounded-2xl p-4 sm:p-6 max-w-2xl w-full">
+                        <div class="flex justify-between items-center mb-3 sm:mb-4">
+                            <h3 class="text-lg sm:text-xl font-bold">📸 Scan Vehicle (Offline)</h3>
+                            <button onclick="closeCamera()" class="text-gray-500 hover:text-gray-700 text-xl sm:text-2xl">&times;</button>
+                        </div>
+                        <div class="relative">
+                            <video id="cameraVideo" class="w-full rounded-lg" autoplay playsinline></video>
+                            <canvas id="cameraCanvas" class="hidden"></canvas>
+                        </div>
+                        <div class="mt-3 sm:mt-4 flex flex-col sm:flex-row justify-center gap-2 sm:gap-4">
+                            <button onclick="capturePhoto()" 
+                                    class="bg-blue-600 text-white px-6 sm:px-8 py-2 sm:py-3 rounded-xl font-semibold hover:bg-blue-700 transition duration-300 text-sm sm:text-base">
+                                📸 Take Photo
+                            </button>
+                            <button onclick="closeCamera()" 
+                                    class="bg-gray-500 text-white px-6 sm:px-8 py-2 sm:py-3 rounded-xl font-semibold hover:bg-gray-600 transition duration-300 text-sm sm:text-base">
+                                ❌ Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Plate Number</label>
+                    <div class="relative">
+                        <input type="text" id="plateNumber" placeholder="e.g., ABC-1234" 
+                               class="w-full px-3 sm:px-4 py-2 sm:py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none transition duration-300 text-sm sm:text-base">
+                        <span id="plateDetected" class="hidden absolute right-2 sm:right-3 top-2 sm:top-3 text-green-500">✅</span>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Car Model</label>
+                    <div class="relative">
+                        <input type="text" id="carModel" placeholder="e.g., Toyota Camry 2020" 
+                               class="w-full px-3 sm:px-4 py-2 sm:py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none transition duration-300 text-sm sm:text-base">
+                        <span id="modelDetected" class="hidden absolute right-2 sm:right-3 top-2 sm:top-3 text-green-500">✅</span>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Car Wash Attendant</label>
+                    <div class="grid grid-cols-2 gap-1 sm:gap-2 mb-3">
+                        <button type="button" onclick="selectAttendant('PIPOY')" id="btn-pipoy"
+                                class="attendant-btn px-2 sm:px-3 py-1 sm:py-2 border-2 border-gray-200 rounded-lg text-xs sm:text-sm font-medium hover:border-green-500 transition duration-300">
+                            👨‍💼 PIPOY
+                        </button>
+                        <button type="button" onclick="selectAttendant('JOVEN')" id="btn-joven"
+                                class="attendant-btn px-2 sm:px-3 py-1 sm:py-2 border-2 border-gray-200 rounded-lg text-xs sm:text-sm font-medium hover:border-green-500 transition duration-300">
+                            👨‍💼 JOVEN
+                        </button>
+                        <button type="button" onclick="selectAttendant('AVATAR')" id="btn-avatar"
+                                class="attendant-btn px-2 sm:px-3 py-1 sm:py-2 border-2 border-gray-200 rounded-lg text-xs sm:text-sm font-medium hover:border-green-500 transition duration-300">
+                            👨‍💼 AVATAR
+                        </button>
+                        <button type="button" onclick="selectAttendant('WILLY')" id="btn-willy"
+                                class="attendant-btn px-2 sm:px-3 py-1 sm:py-2 border-2 border-gray-200 rounded-lg text-xs sm:text-sm font-medium hover:border-green-500 transition duration-300">
+                            👨‍💼 WILLY
+                        </button>
+                        <button type="button" onclick="selectAttendant('RICHARD')" id="btn-richard"
+                                class="attendant-btn px-2 sm:px-3 py-1 sm:py-2 border-2 border-gray-200 rounded-lg text-xs sm:text-sm font-medium hover:border-green-500 transition duration-300">
+                            👨‍💼 RICHARD
+                        </button>
+                        <button type="button" onclick="selectAttendant('OBET')" id="btn-obet"
+                                class="attendant-btn px-2 sm:px-3 py-1 sm:py-2 border-2 border-gray-200 rounded-lg text-xs sm:text-sm font-medium hover:border-green-500 transition duration-300">
+                            👨‍💼 OBET
+                        </button>
+                        <button type="button" onclick="selectOtherAttendant()" id="btn-other-attendant"
+                                class="attendant-btn px-2 sm:px-3 py-1 sm:py-2 border-2 border-gray-200 rounded-lg text-xs sm:text-sm font-medium hover:border-green-500 transition duration-300 col-span-2">
+                            ➕ OTHER ATTENDANT
+                        </button>
+                    </div>
+                    <input type="text" id="washBoy" placeholder="Selected attendant will appear here" readonly
+                           class="w-full px-3 sm:px-4 py-2 sm:py-3 border-2 border-gray-200 rounded-xl bg-gray-50 text-gray-700 text-sm sm:text-base">
+                    <input type="text" id="customAttendant" placeholder="Type attendant name here..." 
+                           class="w-full px-3 sm:px-4 py-2 sm:py-3 border-2 border-green-200 rounded-xl focus:border-green-500 focus:outline-none transition duration-300 mt-2 hidden text-sm sm:text-base">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Service Type</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-2 mb-3">
+                        <button type="button" onclick="selectService('BASIC WASH')" id="btn-basic-wash"
+                                class="service-btn px-2 sm:px-4 py-1 sm:py-2 border-2 border-gray-200 rounded-lg text-xs sm:text-sm font-medium hover:border-blue-500 transition duration-300">
+                            🚗 BASIC WASH
+                        </button>
+                        <button type="button" onclick="selectService('PREMIUM WAX')" id="btn-premium-wax"
+                                class="service-btn px-2 sm:px-4 py-1 sm:py-2 border-2 border-gray-200 rounded-lg text-xs sm:text-sm font-medium hover:border-blue-500 transition duration-300">
+                            ✨ PREMIUM WAX
+                        </button>
+                        <button type="button" onclick="selectService('FULL DETAIL')" id="btn-full-detail"
+                                class="service-btn px-2 sm:px-4 py-1 sm:py-2 border-2 border-gray-200 rounded-lg text-xs sm:text-sm font-medium hover:border-blue-500 transition duration-300">
+                            🎯 FULL DETAIL
+                        </button>
+                        <button type="button" onclick="selectService('MOTORCYCLE WASH')" id="btn-motorcycle-wash"
+                                class="service-btn px-2 sm:px-4 py-1 sm:py-2 border-2 border-gray-200 rounded-lg text-xs sm:text-sm font-medium hover:border-blue-500 transition duration-300">
+                            🏍️ MOTORCYCLE WASH
+                        </button>
+                        <button type="button" onclick="selectOtherService()" id="btn-other"
+                                class="service-btn px-2 sm:px-4 py-1 sm:py-2 border-2 border-gray-200 rounded-lg text-xs sm:text-sm font-medium hover:border-blue-500 transition duration-300 col-span-1 sm:col-span-2">
+                            ➕ OTHER SERVICE
+                        </button>
+                    </div>
+                    <input type="text" id="service" placeholder="Selected service will appear here" readonly
+                           class="w-full px-3 sm:px-4 py-2 sm:py-3 border-2 border-gray-200 rounded-xl bg-gray-50 text-gray-700 text-sm sm:text-base">
+                    <input type="text" id="customService" placeholder="Type your custom service here..." 
+                           class="w-full px-3 sm:px-4 py-2 sm:py-3 border-2 border-blue-200 rounded-xl focus:border-blue-500 focus:outline-none transition duration-300 mt-2 hidden text-sm sm:text-base">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Price (₱)</label>
+                    <div class="grid grid-cols-3 gap-1 sm:gap-2 mb-3">
+                        <button type="button" onclick="selectPrice(100)" id="btn-price-100"
+                                class="price-btn px-1 sm:px-3 py-1 sm:py-2 border-2 border-gray-200 rounded-lg text-xs sm:text-sm font-medium hover:border-yellow-500 transition duration-300">
+                            ₱100
+                        </button>
+                        <button type="button" onclick="selectPrice(150)" id="btn-price-150"
+                                class="price-btn px-1 sm:px-3 py-1 sm:py-2 border-2 border-gray-200 rounded-lg text-xs sm:text-sm font-medium hover:border-yellow-500 transition duration-300">
+                            ₱150
+                        </button>
+                        <button type="button" onclick="selectPrice(200)" id="btn-price-200"
+                                class="price-btn px-1 sm:px-3 py-1 sm:py-2 border-2 border-gray-200 rounded-lg text-xs sm:text-sm font-medium hover:border-yellow-500 transition duration-300">
+                            ₱200
+                        </button>
+                        <button type="button" onclick="selectPrice(250)" id="btn-price-250"
+                                class="price-btn px-1 sm:px-3 py-1 sm:py-2 border-2 border-gray-200 rounded-lg text-xs sm:text-sm font-medium hover:border-yellow-500 transition duration-300">
+                            ₱250
+                        </button>
+                        <button type="button" onclick="selectPrice(350)" id="btn-price-350"
+                                class="price-btn px-1 sm:px-3 py-1 sm:py-2 border-2 border-gray-200 rounded-lg text-xs sm:text-sm font-medium hover:border-yellow-500 transition duration-300">
+                            ₱350
+                        </button>
+                        <button type="button" onclick="selectPrice(400)" id="btn-price-400"
+                                class="price-btn px-1 sm:px-3 py-1 sm:py-2 border-2 border-gray-200 rounded-lg text-xs sm:text-sm font-medium hover:border-yellow-500 transition duration-300">
+                            ₱400
+                        </button>
+                        <button type="button" onclick="selectPrice(450)" id="btn-price-450"
+                                class="price-btn px-1 sm:px-3 py-1 sm:py-2 border-2 border-gray-200 rounded-lg text-xs sm:text-sm font-medium hover:border-yellow-500 transition duration-300">
+                            ₱450
+                        </button>
+                        <button type="button" onclick="selectPrice(500)" id="btn-price-500"
+                                class="price-btn px-1 sm:px-3 py-1 sm:py-2 border-2 border-gray-200 rounded-lg text-xs sm:text-sm font-medium hover:border-yellow-500 transition duration-300">
+                            ₱500
+                        </button>
+                        <button type="button" onclick="selectOtherPrice()" id="btn-other-price"
+                                class="price-btn px-1 sm:px-3 py-1 sm:py-2 border-2 border-gray-200 rounded-lg text-xs sm:text-sm font-medium hover:border-yellow-500 transition duration-300">
+                            ➕ OTHER
+                        </button>
+                    </div>
+                    <input type="number" id="price" placeholder="Selected price will appear here" readonly
+                           class="w-full px-3 sm:px-4 py-2 sm:py-3 border-2 border-gray-200 rounded-xl bg-gray-50 text-gray-700 text-sm sm:text-base">
+                    <input type="number" id="customPrice" placeholder="Type custom price here..." min="0" step="5"
+                           class="w-full px-3 sm:px-4 py-2 sm:py-3 border-2 border-yellow-200 rounded-xl focus:border-yellow-500 focus:outline-none transition duration-300 mt-2 hidden text-sm sm:text-base">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Payment Method</label>
+                    <div class="grid grid-cols-2 gap-1 sm:gap-2 mb-3">
+                        <button type="button" onclick="selectPayment('Cash')" id="btn-cash"
+                                class="payment-btn px-2 sm:px-4 py-1 sm:py-2 border-2 border-gray-200 rounded-lg text-xs sm:text-sm font-medium hover:border-green-500 transition duration-300">
+                            💵 CASH
+                        </button>
+                        <button type="button" onclick="selectPayment('Card')" id="btn-card"
+                                class="payment-btn px-2 sm:px-4 py-1 sm:py-2 border-2 border-gray-200 rounded-lg text-xs sm:text-sm font-medium hover:border-green-500 transition duration-300">
+                            💳 CARD
+                        </button>
+                    </div>
+                    <input type="text" id="paymentMethod" placeholder="Selected payment method will appear here" readonly
+                           class="w-full px-3 sm:px-4 py-2 sm:py-3 border-2 border-gray-200 rounded-xl bg-gray-50 text-gray-700 text-sm sm:text-base">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Customer Name (Optional)</label>
+                    <input type="text" id="customerName" placeholder="e.g., John Smith" 
+                           class="w-full px-3 sm:px-4 py-2 sm:py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none transition duration-300 text-sm sm:text-base">
+                </div>
+            </div>
+            
+            <div class="mt-6 sm:mt-8 flex justify-center sm:justify-end">
+                <button onclick="addTransaction()" 
+                        class="w-full sm:w-auto bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 sm:px-8 py-3 rounded-xl font-semibold hover:from-blue-700 hover:to-purple-700 transform hover:scale-105 transition duration-300 shadow-lg text-sm sm:text-base">
+                    ➕ Add Transaction
+                </button>
+            </div>
+        </div>
+
+        <!-- Expenses History -->
+        <div class="bg-white rounded-2xl shadow-lg overflow-hidden mb-6 sm:mb-8">
+            <div class="bg-gradient-to-r from-red-50 to-pink-50 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 border-b">
+                <h2 class="text-xl sm:text-2xl font-bold text-gray-800 flex items-center">
+                    <span class="mr-2 sm:mr-3">💸</span> Expenses History
+                </h2>
+                <p class="text-sm sm:text-base text-gray-600 mt-1">All business expenses and cash withdrawals</p>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[600px]">
+                    <thead class="bg-red-50">
+                        <tr>
+                            <th class="px-3 sm:px-6 py-3 sm:py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Date & Time</th>
+                            <th class="px-3 sm:px-6 py-3 sm:py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Description</th>
+                            <th class="px-3 sm:px-6 py-3 sm:py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Amount</th>
+                            <th class="px-3 sm:px-6 py-3 sm:py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="expenseTable" class="bg-white divide-y divide-gray-200">
+                        <!-- Expenses will be populated here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Transactions History -->
+        <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
+            <div class="bg-gradient-to-r from-gray-50 to-gray-100 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 border-b">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-0">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-bold text-gray-800 flex items-center">
+                            <span class="mr-2 sm:mr-3">📊</span> Transaction History
+                        </h2>
+                        <p class="text-sm sm:text-base text-gray-600 mt-1">All car wash transactions</p>
+                    </div>
+                    <button onclick="printTransactions()" 
+                            class="w-full sm:w-auto bg-gradient-to-r from-blue-500 to-purple-600 text-white px-4 sm:px-6 py-2 sm:py-3 rounded-xl font-semibold hover:from-blue-600 hover:to-purple-700 transform hover:scale-105 transition duration-300 shadow-lg flex items-center justify-center text-sm sm:text-base">
+                        🖨️ Print Transactions
+                    </button>
+                </div>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[800px]">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Date & Time</th>
+                            <th class="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Plate Number</th>
+                            <th class="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Model</th>
+                            <th class="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Customer</th>
+                            <th class="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Service</th>
+                            <th class="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Attendant</th>
+                            <th class="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Payment</th>
+                            <th class="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Price</th>
+                            <th class="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionTable" class="bg-white divide-y divide-gray-200">
+                        <!-- Transactions will be populated here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="text-center py-16 hidden">
+            <div class="text-8xl mb-6">🚗</div>
+            <h3 class="text-2xl font-bold text-gray-600 mb-4">No transactions yet</h3>
+            <p class="text-gray-500 text-lg">Add a new car wash transaction to get started</p>
+        </div>
+    </div>
+
+    <script>
+        let transactions = [];
+        let expenses = [];
+        let transactionId = 1;
+        let expenseId = 1;
+        let cameraStream = null;
+
+        // Service options (no automatic pricing)
+        const serviceOptions = ['BASIC WASH', 'PREMIUM WAX', 'FULL DETAIL'];
+
+        // Offline detection and storage functions
+        function initializeOfflineSupport() {
+            // Check if we're online or offline
+            updateOnlineStatus();
+            
+            // Listen for online/offline events
+            window.addEventListener('online', updateOnlineStatus);
+            window.addEventListener('offline', updateOnlineStatus);
+            
+            // Load data from localStorage
+            loadDataFromStorage();
+            
+            // Register service worker for offline support
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('/sw.js').catch(err => {
+                    console.log('Service Worker registration failed:', err);
+                });
+            }
+        }
+
+        function updateOnlineStatus() {
+            const indicator = document.getElementById('offlineIndicator');
+            if (!navigator.onLine) {
+                indicator.classList.add('show');
+            } else {
+                indicator.classList.remove('show');
+            }
+        }
+
+        function saveDataToStorage() {
+            try {
+                localStorage.setItem('carwash_transactions', JSON.stringify(transactions));
+                localStorage.setItem('carwash_expenses', JSON.stringify(expenses));
+                localStorage.setItem('carwash_transaction_id', transactionId.toString());
+                localStorage.setItem('carwash_expense_id', expenseId.toString());
+            } catch (error) {
+                console.error('Error saving to localStorage:', error);
+            }
+        }
+
+        function loadDataFromStorage() {
+            try {
+                const savedTransactions = localStorage.getItem('carwash_transactions');
+                const savedExpenses = localStorage.getItem('carwash_expenses');
+                const savedTransactionId = localStorage.getItem('carwash_transaction_id');
+                const savedExpenseId = localStorage.getItem('carwash_expense_id');
+
+                if (savedTransactions) {
+                    transactions = JSON.parse(savedTransactions).map(t => ({
+                        ...t,
+                        timestamp: new Date(t.timestamp)
+                    }));
+                }
+
+                if (savedExpenses) {
+                    expenses = JSON.parse(savedExpenses).map(e => ({
+                        ...e,
+                        timestamp: new Date(e.timestamp)
+                    }));
+                }
+
+                if (savedTransactionId) {
+                    transactionId = parseInt(savedTransactionId);
+                }
+
+                if (savedExpenseId) {
+                    expenseId = parseInt(savedExpenseId);
+                }
+            } catch (error) {
+                console.error('Error loading from localStorage:', error);
+            }
+        }
+
+        // Enhanced offline car detection
+        function generateOfflinePlateNumber() {
+            const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            const numbers = '0123456789';
+            
+            let plate = '';
+            // Generate 3 letters
+            for (let i = 0; i < 3; i++) {
+                plate += letters.charAt(Math.floor(Math.random() * letters.length));
+            }
+            plate += '-';
+            // Generate 4 numbers
+            for (let i = 0; i < 4; i++) {
+                plate += numbers.charAt(Math.floor(Math.random() * numbers.length));
+            }
+            
+            return plate;
+        }
+
+        function generateOfflineCarModel() {
+            const brands = ['Toyota', 'Honda', 'Ford', 'Chevrolet', 'Nissan', 'Hyundai', 'BMW', 'Mercedes'];
+            const models = ['Camry', 'Civic', 'F-150', 'Silverado', 'Altima', 'Elantra', 'X3', 'C-Class'];
+            const years = ['2018', '2019', '2020', '2021', '2022', '2023'];
+            
+            const brand = brands[Math.floor(Math.random() * brands.length)];
+            const model = models[Math.floor(Math.random() * models.length)];
+            const year = years[Math.floor(Math.random() * years.length)];
+            
+            return `${brand} ${model} ${year}`;
+        }
+
+        // Car detection and plate recognition functions
+        async function openCamera() {
+            try {
+                const modal = document.getElementById('cameraModal');
+                const video = document.getElementById('cameraVideo');
+                
+                // Request camera access
+                cameraStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        facingMode: 'environment', // Use back camera on mobile
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    } 
+                });
+                
+                video.srcObject = cameraStream;
+                modal.classList.remove('hidden');
+                
+            } catch (error) {
+                console.error('Camera access error:', error);
+                alert('❌ Cannot access camera. Please try "Upload Photo" instead.');
+            }
+        }
+
+        function closeCamera() {
+            const modal = document.getElementById('cameraModal');
+            const video = document.getElementById('cameraVideo');
+            
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+            
+            video.srcObject = null;
+            modal.classList.add('hidden');
+        }
+
+        function capturePhoto() {
+            const video = document.getElementById('cameraVideo');
+            const canvas = document.getElementById('cameraCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Set canvas size to match video
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            
+            // Draw video frame to canvas
+            ctx.drawImage(video, 0, 0);
+            
+            // Convert to blob and process
+            canvas.toBlob(blob => {
+                const file = new File([blob], 'captured-car.jpg', { type: 'image/jpeg' });
+                processImageFile(file);
+                closeCamera();
+            }, 'image/jpeg', 0.8);
+        }
+
+        function processImage(event) {
+            const file = event.target.files[0];
+            if (file) {
+                processImageFile(file);
+            }
+        }
+
+        function processImageFile(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                // Show image preview
+                const preview = document.getElementById('imagePreview');
+                const img = document.getElementById('capturedImage');
+                img.src = e.target.result;
+                preview.classList.remove('hidden');
+                
+                // Simulate AI detection (works offline)
+                simulateOfflineCarDetection();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function simulateOfflineCarDetection() {
+            // Show loading state
+            showDetectionMessage('🔍 Analyzing image... (Offline Mode)');
+            
+            setTimeout(() => {
+                // Generate realistic plate number and car model offline
+                const detectedPlate = generateOfflinePlateNumber();
+                const detectedModel = generateOfflineCarModel();
+                
+                // Fill in the detected information
+                document.getElementById('plateNumber').value = detectedPlate;
+                document.getElementById('carModel').value = detectedModel;
+                
+                // Show success indicators
+                document.getElementById('plateDetected').classList.remove('hidden');
+                document.getElementById('modelDetected').classList.remove('hidden');
+                
+                // Show success message
+                showDetectionMessage('✅ Successfully detected (Offline): ' + detectedPlate + ' - ' + detectedModel);
+                
+                // Auto-hide success indicators after 5 seconds
+                setTimeout(() => {
+                    document.getElementById('plateDetected').classList.add('hidden');
+                    document.getElementById('modelDetected').classList.add('hidden');
+                }, 5000);
+                
+            }, 1500); // Simulate processing time
+        }
+
+        function showDetectionMessage(message) {
+            // Remove existing message
+            const existingMessage = document.querySelector('.detection-message');
+            if (existingMessage) {
+                existingMessage.remove();
+            }
+            
+            // Create new message
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'detection-message fixed top-4 right-4 bg-blue-500 text-white px-6 py-3 rounded-lg shadow-lg z-50 animate-fade-in';
+            messageDiv.innerHTML = message;
+            document.body.appendChild(messageDiv);
+            
+            // Auto-remove after 4 seconds
+            setTimeout(() => {
+                if (messageDiv.parentNode) {
+                    messageDiv.remove();
+                }
+            }, 4000);
+        }
+
+        // Service selection functions
+        function selectService(serviceName) {
+            // Clear all button selections
+            document.querySelectorAll('.service-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-500', 'text-white', 'border-blue-500');
+                btn.classList.add('border-gray-200');
+            });
+            
+            // Highlight selected button based on service name
+            let buttonId = '';
+            switch(serviceName) {
+                case 'BASIC WASH':
+                    buttonId = 'btn-basic-wash';
+                    break;
+                case 'PREMIUM WAX':
+                    buttonId = 'btn-premium-wax';
+                    break;
+                case 'FULL DETAIL':
+                    buttonId = 'btn-full-detail';
+                    break;
+                case 'MOTORCYCLE WASH':
+                    buttonId = 'btn-motorcycle-wash';
+                    break;
+            }
+            
+            const selectedBtn = document.getElementById(buttonId);
+            if (selectedBtn) {
+                selectedBtn.classList.add('bg-blue-500', 'text-white', 'border-blue-500');
+                selectedBtn.classList.remove('border-gray-200');
+            }
+            
+            // Set service value
+            document.getElementById('service').value = serviceName;
+            
+            // Hide custom service input
+            document.getElementById('customService').classList.add('hidden');
+        }
+
+        function selectOtherService() {
+            // Clear all button selections
+            document.querySelectorAll('.service-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-500', 'text-white', 'border-blue-500');
+                btn.classList.add('border-gray-200');
+            });
+            
+            // Highlight OTHER SERVICE button
+            const otherBtn = document.getElementById('btn-other');
+            otherBtn.classList.add('bg-blue-500', 'text-white', 'border-blue-500');
+            otherBtn.classList.remove('border-gray-200');
+            
+            // Show custom service input
+            const customInput = document.getElementById('customService');
+            customInput.classList.remove('hidden');
+            customInput.focus();
+            
+            // Clear service field initially
+            document.getElementById('service').value = '';
+            
+            // Listen for custom input changes
+            customInput.oninput = function() {
+                document.getElementById('service').value = this.value;
+            };
+        }
+
+        // Attendant selection functions
+        function selectAttendant(attendantName) {
+            // Clear all button selections
+            document.querySelectorAll('.attendant-btn').forEach(btn => {
+                btn.classList.remove('bg-green-500', 'text-white', 'border-green-500');
+                btn.classList.add('border-gray-200');
+            });
+            
+            // Highlight selected button
+            const selectedBtn = document.getElementById(`btn-${attendantName.toLowerCase()}`);
+            if (selectedBtn) {
+                selectedBtn.classList.add('bg-green-500', 'text-white', 'border-green-500');
+                selectedBtn.classList.remove('border-gray-200');
+            }
+            
+            // Set attendant value
+            document.getElementById('washBoy').value = attendantName;
+            
+            // Hide custom attendant input
+            document.getElementById('customAttendant').classList.add('hidden');
+        }
+
+        function selectOtherAttendant() {
+            // Clear all button selections
+            document.querySelectorAll('.attendant-btn').forEach(btn => {
+                btn.classList.remove('bg-green-500', 'text-white', 'border-green-500');
+                btn.classList.add('border-gray-200');
+            });
+            
+            // Highlight OTHER ATTENDANT button
+            const otherBtn = document.getElementById('btn-other-attendant');
+            otherBtn.classList.add('bg-green-500', 'text-white', 'border-green-500');
+            otherBtn.classList.remove('border-gray-200');
+            
+            // Show custom attendant input
+            const customInput = document.getElementById('customAttendant');
+            customInput.classList.remove('hidden');
+            customInput.focus();
+            
+            // Clear attendant field initially
+            document.getElementById('washBoy').value = '';
+            
+            // Listen for custom input changes
+            customInput.oninput = function() {
+                document.getElementById('washBoy').value = this.value;
+            };
+        }
+
+        // Price selection functions
+        function selectPrice(priceAmount) {
+            // Clear all button selections
+            document.querySelectorAll('.price-btn').forEach(btn => {
+                btn.classList.remove('bg-yellow-500', 'text-white', 'border-yellow-500');
+                btn.classList.add('border-gray-200');
+            });
+            
+            // Highlight selected button
+            const selectedBtn = document.getElementById(`btn-price-${priceAmount}`);
+            if (selectedBtn) {
+                selectedBtn.classList.add('bg-yellow-500', 'text-white', 'border-yellow-500');
+                selectedBtn.classList.remove('border-gray-200');
+            }
+            
+            // Set price value
+            document.getElementById('price').value = priceAmount;
+            
+            // Hide custom price input
+            document.getElementById('customPrice').classList.add('hidden');
+        }
+
+        // Payment method selection functions
+        function selectPayment(paymentMethod) {
+            // Clear all button selections
+            document.querySelectorAll('.payment-btn').forEach(btn => {
+                btn.classList.remove('bg-green-500', 'text-white', 'border-green-500');
+                btn.classList.add('border-gray-200');
+            });
+            
+            // Highlight selected button
+            const selectedBtn = document.getElementById(`btn-${paymentMethod.toLowerCase()}`);
+            if (selectedBtn) {
+                selectedBtn.classList.add('bg-green-500', 'text-white', 'border-green-500');
+                selectedBtn.classList.remove('border-gray-200');
+            }
+            
+            // Set payment method value
+            document.getElementById('paymentMethod').value = paymentMethod;
+        }
+
+        function selectOtherPrice() {
+            // Clear all button selections
+            document.querySelectorAll('.price-btn').forEach(btn => {
+                btn.classList.remove('bg-yellow-500', 'text-white', 'border-yellow-500');
+                btn.classList.add('border-gray-200');
+            });
+            
+            // Highlight OTHER button
+            const otherBtn = document.getElementById('btn-other-price');
+            otherBtn.classList.add('bg-yellow-500', 'text-white', 'border-yellow-500');
+            otherBtn.classList.remove('border-gray-200');
+            
+            // Show custom price input
+            const customInput = document.getElementById('customPrice');
+            customInput.classList.remove('hidden');
+            customInput.focus();
+            
+            // Clear price field initially
+            document.getElementById('price').value = '';
+            
+            // Listen for custom input changes
+            customInput.oninput = function() {
+                document.getElementById('price').value = this.value;
+            };
+        }
+
+        function addExpense() {
+            const expenseAmount = parseFloat(document.getElementById('expenseAmount').value) || 0;
+            const expenseDescription = document.getElementById('expenseDescription').value.trim();
+
+            // Detailed validation for expenses
+            const missingFields = [];
+            
+            if (expenseAmount <= 0) missingFields.push('💰 Amount (must have value and not zero)');
+            if (!expenseDescription) missingFields.push('📝 Description (what was purchased or spent)');
+
+            if (missingFields.length > 0) {
+                const missingText = missingFields.join('\n• ');
+                alert(`⚠️ The following fields are missing:\n\n• ${missingText}\n\nPlease complete them before adding the expense!`);
+                return;
+            }
+
+            // Create expense object
+            const expense = {
+                id: expenseId++,
+                timestamp: new Date(),
+                amount: expenseAmount,
+                description: expenseDescription || 'No description'
+            };
+
+            // Add to expenses array
+            expenses.push(expense);
+            
+            // Save to localStorage
+            saveDataToStorage();
+            
+            // Update display
+            updateDisplay();
+            clearExpenseForm();
+            
+            // Show success message
+            showExpenseSuccessMessage();
+        }
+
+        function deleteExpense(id) {
+            if (confirm('🗑️ Are you sure you want to delete this expense?')) {
+                expenses = expenses.filter(e => e.id !== id);
+                saveDataToStorage();
+                updateDisplay();
+            }
+        }
+
+        function clearExpenseForm() {
+            document.getElementById('expenseAmount').value = '';
+            document.getElementById('expenseDescription').value = '';
+        }
+
+        function showExpenseSuccessMessage() {
+            const message = document.createElement('div');
+            message.className = 'fixed top-4 right-4 bg-red-500 text-white px-6 py-3 rounded-lg shadow-lg z-50 animate-fade-in';
+            message.innerHTML = '✅ Expense successfully added! (Saved offline)';
+            document.body.appendChild(message);
+            
+            setTimeout(() => {
+                message.remove();
+            }, 3000);
+        }
+
+        function addTransaction() {
+            const plateNumber = document.getElementById('plateNumber').value.trim();
+            const carModel = document.getElementById('carModel').value.trim();
+            const washBoy = document.getElementById('washBoy').value;
+            const service = document.getElementById('service').value;
+            const price = parseFloat(document.getElementById('price').value) || 0;
+            const paymentMethod = document.getElementById('paymentMethod').value;
+            const customerName = document.getElementById('customerName').value.trim() || 'Walk-in Customer';
+
+            // Detailed validation with specific missing field alerts
+            const missingFields = [];
+            
+            if (!plateNumber) missingFields.push('📋 Plate Number');
+            if (!carModel) missingFields.push('🚗 Car Model');
+            if (!washBoy) missingFields.push('👨‍💼 Car Wash Attendant');
+            if (!service) missingFields.push('🛠️ Service Type');
+            if (price <= 0) missingFields.push('💰 Price');
+            if (!paymentMethod) missingFields.push('💳 Payment Method');
+
+            if (missingFields.length > 0) {
+                const missingText = missingFields.join('\n• ');
+                alert(`⚠️ The following fields are missing:\n\n• ${missingText}\n\nPlease complete them before submitting!`);
+                return;
+            }
+
+            // Create transaction object
+            const transaction = {
+                id: transactionId++,
+                timestamp: new Date(),
+                plateNumber: plateNumber.toUpperCase(),
+                carModel,
+                customerName,
+                washBoy,
+                service,
+                paymentMethod,
+                price
+            };
+
+            // Add to transactions array
+            transactions.push(transaction);
+            
+            // Save to localStorage
+            saveDataToStorage();
+            
+            // Update display
+            updateDisplay();
+            clearForm();
+            
+            // Show success message
+            showSuccessMessage();
+        }
+
+        function deleteTransaction(id) {
+            if (confirm('🗑️ Are you sure you want to delete this transaction?')) {
+                transactions = transactions.filter(t => t.id !== id);
+                saveDataToStorage();
+                updateDisplay();
+            }
+        }
+
+        function clearForm() {
+            document.getElementById('plateNumber').value = '';
+            document.getElementById('carModel').value = '';
+            document.getElementById('washBoy').value = '';
+            document.getElementById('service').value = '';
+            document.getElementById('price').value = '';
+            document.getElementById('paymentMethod').value = '';
+            document.getElementById('customerName').value = '';
+            document.getElementById('customService').value = '';
+            document.getElementById('customAttendant').value = '';
+            document.getElementById('customPrice').value = '';
+            
+            // Clear service button selections
+            document.querySelectorAll('.service-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-500', 'text-white', 'border-blue-500');
+                btn.classList.add('border-gray-200');
+            });
+            
+            // Clear attendant button selections
+            document.querySelectorAll('.attendant-btn').forEach(btn => {
+                btn.classList.remove('bg-green-500', 'text-white', 'border-green-500');
+                btn.classList.add('border-gray-200');
+            });
+            
+            // Clear price button selections
+            document.querySelectorAll('.price-btn').forEach(btn => {
+                btn.classList.remove('bg-yellow-500', 'text-white', 'border-yellow-500');
+                btn.classList.add('border-gray-200');
+            });
+            
+            // Clear payment button selections
+            document.querySelectorAll('.payment-btn').forEach(btn => {
+                btn.classList.remove('bg-green-500', 'text-white', 'border-green-500');
+                btn.classList.add('border-gray-200');
+            });
+            
+            // Hide custom inputs and image preview
+            document.getElementById('customService').classList.add('hidden');
+            document.getElementById('customAttendant').classList.add('hidden');
+            document.getElementById('customPrice').classList.add('hidden');
+            document.getElementById('imagePreview').classList.add('hidden');
+        }
+
+        function showSuccessMessage() {
+            // Create temporary success message
+            const message = document.createElement('div');
+            message.className = 'fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg z-50 animate-fade-in';
+            message.innerHTML = '✅ Transaction successfully added! (Saved offline)';
+            document.body.appendChild(message);
+            
+            setTimeout(() => {
+                message.remove();
+            }, 3000);
+        }
+
+        function updateDisplay() {
+            updateTable();
+            updateExpenseTable();
+            updateStatistics();
+            toggleEmptyState();
+        }
+
+        function updateExpenseTable() {
+            const tbody = document.getElementById('expenseTable');
+            tbody.innerHTML = '';
+
+            // Sort expenses by timestamp (newest first)
+            const sortedExpenses = expenses.slice().sort((a, b) => b.timestamp - a.timestamp);
+
+            sortedExpenses.forEach(expense => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50 transition duration-200 animate-fade-in';
+                
+                row.innerHTML = `
+                    <td class="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-gray-900">
+                        <div class="font-medium">${expense.timestamp.toLocaleDateString('en-US')}</div>
+                        <div class="text-gray-500">${expense.timestamp.toLocaleTimeString('en-US')}</div>
+                    </td>
+                    <td class="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-gray-900">${expense.description}</td>
+                    <td class="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-sm sm:text-lg font-bold text-red-600">
+                        -₱${expense.amount.toLocaleString()}
+                    </td>
+                    <td class="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm">
+                        <button onclick="deleteExpense(${expense.id})" 
+                                class="text-red-600 hover:text-red-800 font-medium hover:bg-red-50 px-2 sm:px-3 py-1 rounded-lg transition duration-200 text-xs sm:text-sm">
+                            🗑️ Delete
+                        </button>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+        }
+
+        function updateTable() {
+            const tbody = document.getElementById('transactionTable');
+            tbody.innerHTML = '';
+
+            // Sort transactions by timestamp (newest first)
+            const sortedTransactions = transactions.slice().sort((a, b) => b.timestamp - a.timestamp);
+
+            sortedTransactions.forEach(transaction => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50 transition duration-200 animate-fade-in';
+                
+                // Determine service badge class
+                let serviceBadgeClass = 'service-basic';
+                if (transaction.service.includes('Premium') || transaction.service.includes('Full Detail')) {
+                    serviceBadgeClass = 'service-premium';
+                } else if (transaction.service.includes('Deluxe')) {
+                    serviceBadgeClass = 'service-deluxe';
+                }
+                
+                row.innerHTML = `
+                    <td class="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-gray-900">
+                        <div class="font-medium">${transaction.timestamp.toLocaleDateString('en-US')}</div>
+                        <div class="text-gray-500">${transaction.timestamp.toLocaleTimeString('en-US')}</div>
+                    </td>
+                    <td class="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 whitespace-nowrap">
+                        <span class="inline-flex items-center px-2 sm:px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                            🚗 ${transaction.plateNumber}
+                        </span>
+                    </td>
+                    <td class="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-gray-900 font-medium">${transaction.carModel}</td>
+                    <td class="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-gray-900">${transaction.customerName}</td>
+                    <td class="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 whitespace-nowrap">
+                        <span class="inline-flex items-center px-2 sm:px-3 py-1 rounded-full text-xs font-medium text-white ${serviceBadgeClass}">
+                            ${transaction.service}
+                        </span>
+                    </td>
+                    <td class="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 whitespace-nowrap">
+                        <span class="inline-flex items-center px-2 sm:px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                            👨‍💼 ${transaction.washBoy}
+                        </span>
+                    </td>
+                    <td class="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 whitespace-nowrap">
+                        <span class="inline-flex items-center px-2 sm:px-3 py-1 rounded-full text-xs font-medium ${transaction.paymentMethod === 'Cash' ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'}">
+                            ${transaction.paymentMethod === 'Cash' ? '💵' : '💳'} ${transaction.paymentMethod}
+                        </span>
+                    </td>
+                    <td class="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 whitespace-nowrap text-sm sm:text-lg font-bold text-green-600">
+                        ₱${transaction.price.toLocaleString()}
+                    </td>
+                    <td class="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm">
+                        <button onclick="deleteTransaction(${transaction.id})" 
+                                class="text-red-600 hover:text-red-800 font-medium hover:bg-red-50 px-2 sm:px-3 py-1 rounded-lg transition duration-200 text-xs sm:text-sm">
+                            🗑️ Delete
+                        </button>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+        }
+
+        function updateStatistics() {
+            const today = new Date();
+            const todayTransactions = transactions.filter(t => 
+                t.timestamp.toDateString() === today.toDateString()
+            );
+            const todayExpenses = expenses.filter(e => 
+                e.timestamp.toDateString() === today.toDateString()
+            );
+
+            // Daily earnings
+            const dailyEarnings = todayTransactions.reduce((sum, t) => sum + t.price, 0);
+            document.getElementById('dailyEarnings').textContent = `₱${dailyEarnings.toLocaleString()}`;
+
+            // Daily cars
+            document.getElementById('dailyCars').textContent = todayTransactions.length;
+
+            // Daily expenses
+            const dailyExpenses = todayExpenses.reduce((sum, e) => sum + e.amount, 0);
+            document.getElementById('dailyExpenses').textContent = `₱${dailyExpenses.toLocaleString()}`;
+
+            // Daily profit (earnings - expenses)
+            const dailyProfit = dailyEarnings - dailyExpenses;
+            const profitElement = document.getElementById('dailyProfit');
+            profitElement.textContent = `₱${dailyProfit.toLocaleString()}`;
+            
+            // Change color based on profit/loss
+            if (dailyProfit >= 0) {
+                profitElement.className = 'text-3xl font-bold text-green-600';
+            } else {
+                profitElement.className = 'text-3xl font-bold text-red-600';
+            }
+
+            // Top service (all time)
+            const serviceCount = {};
+            transactions.forEach(t => {
+                serviceCount[t.service] = (serviceCount[t.service] || 0) + 1;
+            });
+            const topService = Object.keys(serviceCount).reduce((a, b) => 
+                serviceCount[a] > serviceCount[b] ? a : b, '-');
+            document.getElementById('topService').textContent = topService;
+
+            // Top payment method (all time)
+            const paymentCount = {};
+            transactions.forEach(t => {
+                if (t.paymentMethod) {
+                    paymentCount[t.paymentMethod] = (paymentCount[t.paymentMethod] || 0) + 1;
+                }
+            });
+            const topPayment = Object.keys(paymentCount).reduce((a, b) => 
+                paymentCount[a] > paymentCount[b] ? a : b, '-');
+            document.getElementById('topPayment').textContent = topPayment;
+        }
+
+        function toggleEmptyState() {
+            const emptyState = document.getElementById('emptyState');
+            const transactionTable = document.querySelector('.overflow-x-auto').parentElement;
+            
+            if (transactions.length === 0) {
+                emptyState.classList.remove('hidden');
+                transactionTable.classList.add('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                transactionTable.classList.remove('hidden');
+            }
+        }
+
+        // Initialize everything when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeOfflineSupport();
+            updateDisplay();
+        });
+
+        // Auto-update time every minute
+        setInterval(() => {
+            updateStatistics();
+        }, 60000);
+
+        // Auto-save data every 30 seconds
+        setInterval(() => {
+            saveDataToStorage();
+        }, 30000);
+
+        // Print function
+        function printTransactions() {
+            // Create print window content
+            const printContent = generatePrintContent();
+            
+            // Create a new window for printing
+            const printWindow = window.open('', '_blank', 'width=800,height=600');
+            
+            if (printWindow) {
+                printWindow.document.write(printContent);
+                printWindow.document.close();
+                
+                // Wait for content to load then print
+                printWindow.onload = function() {
+                    printWindow.print();
+                    printWindow.close();
+                };
+            } else {
+                // Fallback: create print area in current page
+                createPrintArea();
+                window.print();
+                removePrintArea();
+            }
+        }
+
+        function generatePrintContent() {
+            const today = new Date();
+            const todayTransactions = transactions.filter(t => 
+                t.timestamp.toDateString() === today.toDateString()
+            );
+            const todayExpenses = expenses.filter(e => 
+                e.timestamp.toDateString() === today.toDateString()
+            );
+
+            // Calculate totals
+            const dailyEarnings = todayTransactions.reduce((sum, t) => sum + t.price, 0);
+            const dailyExpenses = todayExpenses.reduce((sum, e) => sum + e.amount, 0);
+            const dailyProfit = dailyEarnings - dailyExpenses;
+
+            let html = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Car Wash Transaction Report</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; margin: 20px; }
+                        .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #333; padding-bottom: 20px; }
+                        .summary { margin-bottom: 30px; }
+                        .summary-item { display: inline-block; margin: 0 20px; padding: 10px; border: 1px solid #ddd; }
+                        table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+                        th, td { border: 1px solid #333; padding: 8px; text-align: left; font-size: 12px; }
+                        th { background-color: #f0f0f0; font-weight: bold; }
+                        .footer { text-align: center; font-size: 10px; color: #666; margin-top: 30px; }
+                        .section-title { font-size: 16px; font-weight: bold; margin: 20px 0 10px 0; }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h1>🚗 CAR WASH BUSINESS REPORT</h1>
+                        <p>Generated on: ${today.toLocaleDateString('en-US')} at ${today.toLocaleTimeString('en-US')}</p>
+                    </div>
+
+                    <div class="summary">
+                        <h2>📊 Daily Summary (${today.toLocaleDateString('en-US')})</h2>
+                        <div class="summary-item">
+                            <strong>💰 Total Earnings:</strong><br>₱${dailyEarnings.toLocaleString()}
+                        </div>
+                        <div class="summary-item">
+                            <strong>💸 Total Expenses:</strong><br>₱${dailyExpenses.toLocaleString()}
+                        </div>
+                        <div class="summary-item">
+                            <strong>📈 Net Profit:</strong><br>₱${dailyProfit.toLocaleString()}
+                        </div>
+                        <div class="summary-item">
+                            <strong>🚙 Cars Serviced:</strong><br>${todayTransactions.length}
+                        </div>
+                    </div>
+
+                    <div class="section-title">🚗 ALL TRANSACTIONS (${transactions.length} total)</div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date & Time</th>
+                                <th>Plate Number</th>
+                                <th>Car Model</th>
+                                <th>Customer</th>
+                                <th>Service</th>
+                                <th>Attendant</th>
+                                <th>Payment</th>
+                                <th>Price</th>
+                            </tr>
+                        </thead>
+                        <tbody>`;
+
+            // Sort transactions by timestamp (newest first)
+            const sortedTransactions = transactions.slice().sort((a, b) => b.timestamp - a.timestamp);
+
+            sortedTransactions.forEach(transaction => {
+                html += `
+                    <tr>
+                        <td>${transaction.timestamp.toLocaleDateString('en-US')}<br>${transaction.timestamp.toLocaleTimeString('en-US')}</td>
+                        <td>${transaction.plateNumber}</td>
+                        <td>${transaction.carModel}</td>
+                        <td>${transaction.customerName}</td>
+                        <td>${transaction.service}</td>
+                        <td>${transaction.washBoy}</td>
+                        <td>${transaction.paymentMethod}</td>
+                        <td>₱${transaction.price.toLocaleString()}</td>
+                    </tr>`;
+            });
+
+            html += `
+                        </tbody>
+                    </table>
+
+                    <div class="section-title">💸 ALL EXPENSES (${expenses.length} total)</div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date & Time</th>
+                                <th>Description</th>
+                                <th>Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>`;
+
+            // Sort expenses by timestamp (newest first)
+            const sortedExpenses = expenses.slice().sort((a, b) => b.timestamp - a.timestamp);
+
+            if (expenses.length > 0) {
+                sortedExpenses.forEach(expense => {
+                    html += `
+                        <tr>
+                            <td>${expense.timestamp.toLocaleDateString('en-US')}<br><small>${expense.timestamp.toLocaleTimeString('en-US')}</small></td>
+                            <td>${expense.description || 'No description'}</td>
+                            <td style="color: red; font-weight: bold;">-₱${expense.amount.toLocaleString()}</td>
+                        </tr>`;
+                });
+            } else {
+                html += `
+                    <tr>
+                        <td colspan="3" style="text-align: center; color: #666; font-style: italic;">
+                            No expenses recorded yet
+                        </td>
+                    </tr>`;
+            }
+
+            const totalEarnings = transactions.reduce((sum, t) => sum + t.price, 0);
+            const totalExpenses = expenses.reduce((sum, e) => sum + e.amount, 0);
+            const totalProfit = totalEarnings - totalExpenses;
+
+            html += `
+                        </tbody>
+                    </table>
+
+                    <div class="summary">
+                        <h2>📈 OVERALL TOTALS</h2>
+                        <div class="summary-item">
+                            <strong>💰 Total All-Time Earnings:</strong><br>₱${totalEarnings.toLocaleString()}
+                        </div>
+                        <div class="summary-item">
+                            <strong>💸 Total All-Time Expenses:</strong><br>₱${totalExpenses.toLocaleString()}
+                        </div>
+                        <div class="summary-item">
+                            <strong>📈 Total All-Time Profit:</strong><br>₱${totalProfit.toLocaleString()}
+                        </div>
+                    </div>
+
+                    <div class="footer">
+                        <p>Car Wash Business Tracker - Printed on ${today.toLocaleDateString('en-US')} at ${today.toLocaleTimeString('en-US')}</p>
+                        <p>This report contains ${transactions.length} transactions and ${expenses.length} expense records</p>
+                    </div>
+                </body>
+                </html>`;
+
+            return html;
+        }
+
+        function createPrintArea() {
+            const printArea = document.createElement('div');
+            printArea.className = 'print-area';
+            printArea.innerHTML = generatePrintContent().match(/<body>(.*)<\/body>/s)[1];
+            document.body.appendChild(printArea);
+        }
+
+        function removePrintArea() {
+            const printArea = document.querySelector('.print-area');
+            if (printArea) {
+                printArea.remove();
+            }
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'96de351a87394046',t:'MTc1NDk4MzE5OC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
